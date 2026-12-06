@@ -1,0 +1,91 @@
+apply plugin: 'com.android.library'
+apply plugin: 'com.chaquo.python'
+apply from: '../shared/keepUnitySymbols.gradle'
+apply from: '../shared/common.gradle'
+**APPLY_PLUGINS**
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+**DEPS**}
+
+android {
+    namespace "com.unity3d.player"
+    ndkPath "**NDKPATH**"
+    ndkVersion "**NDKVERSION**"
+    compileSdk **APIVERSION**
+    buildToolsVersion "**BUILDTOOLS**"
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk **MINSDK**
+        targetSdk **TARGETSDK**
+        ndk {
+            abiFilters **ABIFILTERS**
+            debugSymbolLevel **DEBUGSYMBOLLEVEL**
+        }
+        consumerProguardFiles 'proguard-unity.txt'**USER_PROGUARD**
+**DEFAULT_CONFIG_SETUP**
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    androidResources {
+        noCompress = **BUILTIN_NOCOMPRESS** + unityStreamingAssets.tokenize(', ')
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }**PACKAGING**
+}
+
+def unityProjectRoot = rootProject.file("../../../../../../")
+
+chaquopy {
+    defaultConfig {
+        // Fixes the versioning issue: forces Chaquopy to build a Python 3.13 runtime
+        version = "3.13"
+        buildPython("/opt/homebrew/bin/python3.13")
+
+        extractPackages "cv2"
+        pip {
+            // Paths are relative to the project root directory
+            install "packaging>=20.0,<22"
+            install "pyzmq"
+           // install "msgpack-1.2.4-py3-none-any.whl"
+           // install "opencv_python-4.14.0+f2f0bcb-cp313-cp313-android_24_arm64_v8a.whl"
+           // install "pupil_detectors-2.0.3.dev0+gcd297a0bc.d20261023-cp313-cp313-android_24_arm64_v8a.whl"
+           // install "pupil_labs_uvc-1.0.9.dev2+g86e4d9480.d20261204-cp313-cp313-android_24_arm64_v8a.whl"
+           // install "ndsi-1.4.6.dev6+g5fb48ff35.d20261028-cp313-cp313-android_24_arm64_v8a.whl"
+           // install "pye3d-0.3.3.dev4+geb50e384c.d20261204-cp313-cp313-android_24_arm64_v8a.whl"
+            install "rich"
+            install "PyOpenGL"
+            install "typing_extensions"
+            install "scipy"
+            install "scikit-learn"
+            install "https://github.com/zeromq/pyre/archive/refs/tags/v0.3.5.zip"
+            install "click"
+            install "psutil"
+            options "--extra-index-url", "https://chaquo.com/pypi-upstream/"
+        }
+    }
+    sourceSets {
+        main {
+            srcDirs = [
+                new File(unityProjectRoot, "Assets/Plugins/Android/python/pupil_src"),
+                new File(unityProjectRoot, "Assets/Plugins/Android/python/pupil_src/shared_modules")
+            ]
+        }
+    }
+
+}
+
+dependencies {
+    implementation 'org.opencv:opencv:4.14.0'
+}
+
+**IL_CPP_BUILD_SETUP**
+**SOURCE_BUILD_SETUP**
+**EXTERNAL_SOURCES**
