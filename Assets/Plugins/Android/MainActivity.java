@@ -55,6 +55,7 @@ import org.opencv.core.Point;
 import org.opencv.core.Scalar;
 import org.opencv.imgcodecs.Imgcodecs;
 import org.opencv.imgproc.Imgproc;
+import org.opencv.core.CvType;
 
 import com.unity3d.player.UnityPlayerGameActivity;
 
@@ -76,6 +77,8 @@ public final class MainActivity extends UnityPlayerGameActivity {
 
 	ExecutorService executor;
 
+	Mat mat;
+
 	@Override
 	protected void onCreate(final Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
@@ -88,170 +91,26 @@ public final class MainActivity extends UnityPlayerGameActivity {
 			Log.e("OpenCV", "OpenCV initialization failed!");
 		}
 
+		mat = new Mat(240, 320, CvType.CV_8UC3);
 		executor = Executors.newSingleThreadExecutor();
 	}
 
-/*	public static Object unpackDynamic(MessageUnpacker unpacker) throws IOException {
-		ValueType type = unpacker.getNextFormat().getValueType();
-		switch (type) {
-			case NIL:
-				unpacker.unpackNil();
-				return null;
-			case BOOLEAN:
-				return unpacker.unpackBoolean();
-			case INTEGER:
-				// Use unpackLong() to safely handle both 32-bit and 64-bit ints
-				return unpacker.unpackLong();
-			case FLOAT:
-				return unpacker.unpackDouble();
-			case STRING:
-				return unpacker.unpackString();
-			case BINARY:
-				int len = unpacker.unpackBinaryHeader();
-				return unpacker.readPayload(len);
-			case ARRAY:
-				int arraySize = unpacker.unpackArrayHeader();
-				List<Object> list = new ArrayList<>(arraySize);
-				for (int i = 0; i < arraySize; i++) {
-					list.add(unpackDynamic(unpacker));
-				}
-				return list;
-			case MAP:
-				int mapSize = unpacker.unpackMapHeader();
-				Map<String, Object> map = new LinkedHashMap<>(mapSize);
-				for (int i = 0; i < mapSize; i++) {
-					String key = unpacker.unpackString(); // Assuming string keys
-					map.put(key, unpackDynamic(unpacker));
-				}
-				return map;
-			default:
-				unpacker.skipValue();
-				return null;
-		}
+	public byte[] drawEllipse(int imageWidth, int imageHeight, byte[] imageData, float centerX, float centerY, float axesX, float axesY, float angle) {
+		mat.put(0, 0, imageData);
+		Imgproc.ellipse(mat,
+				new Point(centerX, centerY),
+				new org.opencv.core.Size(axesX, axesY),
+				angle,
+				0,
+				360,
+				new Scalar(255, 0, 255, 255)
+		);
+
+		byte[] modifiedPixels = new byte[imageData.length];
+        mat.get(0, 0, modifiedPixels);
+		return modifiedPixels;
 	}
 
-	private final CompoundButton.OnCheckedChangeListener mOnCheckedChangeListener
-			= new CompoundButton.OnCheckedChangeListener() {
-		@Override
-		public void onCheckedChanged(
-				final CompoundButton compoundButton, final boolean isChecked) {
-
-			if (compoundButton.getId() == R.id.camera_button) {
-				new Thread(() -> {
-					try (ZContext context = new ZContext()) {
-						String ip = "127.0.0.1";
-						String port = "50019";
-						ZMQ.Socket remote_socket = context.createSocket(SocketType.REQ);
-						remote_socket.connect("tcp://" + ip + ":" + port);
-
-						remote_socket.send("SUB_PORT");
-						String subPort = remote_socket.recvStr();
-						Log.e(TAG, "SubPort:" + subPort);
-
-						ZMQ.Socket subscriber = context.createSocket(SocketType.SUB);
-						subscriber.connect("tcp://" + ip + ":" + subPort);
-						subscriber.subscribe("frame.");
-						subscriber.subscribe("pupil.");
-
-						Mat srcMat0 = new Mat();
-						Mat srcMat1 = new Mat();
-						Bitmap outputBitmap0 = Bitmap.createBitmap(
-								320,
-								240,
-								Bitmap.Config.ARGB_8888
-						);
-						Bitmap outputBitmap1 = Bitmap.createBitmap(
-								320,
-								240,
-								Bitmap.Config.ARGB_8888
-						);
-						MatOfByte encodedMat = new MatOfByte();
-
-						while (!Thread.currentThread().isInterrupted()) {
-							ZMsg msg = ZMsg.recvMsg(subscriber);
-
-							if (msg != null) {
-								// Pop frames as Strings or byte arrays (FIFO order)
-								String topic = msg.popString();
-								byte[] bPayload = msg.pop().getData();
-								try (MessageUnpacker unpacker = MessagePack.newDefaultUnpacker(bPayload)) {
-
-									Map<String, Object> payload = (Map<String, Object>)unpackDynamic(unpacker);
-									//Log.e(TAG, "Topic: " + topic.toString());
-
-									if (topic.startsWith("frame.eye.0")) {
-										byte[] imageData = msg.pop().getData();
-
-										if (!srcMat0.empty()) srcMat0.release();
-										encodedMat.fromArray(imageData);
-										srcMat0 = Imgcodecs.imdecode(encodedMat, Imgcodecs.IMREAD_COLOR);
-
-									} else if (topic.startsWith("frame.eye.1")) {
-										byte[] imageData = msg.pop().getData();
-
-										if (!srcMat1.empty()) srcMat1.release();
-										encodedMat.fromArray(imageData);
-										srcMat1 = Imgcodecs.imdecode(encodedMat, Imgcodecs.IMREAD_COLOR);
-
-									} else if (topic.startsWith("pupil.0")) {
-										if (!srcMat0.empty()) {
-											Map<String, Object> ellipse = (Map<String, Object>) payload.get("ellipse");
-											List<Double> center = (List<Double>) ellipse.get("center");
-											List<Double> axes = (List<Double>) ellipse.get("axes");
-											Double angle = (Double) ellipse.get("angle");
-
-											Imgproc.ellipse(srcMat0,
-													new Point(center.get(0), center.get(1)),
-													new org.opencv.core.Size(axes.get(0), axes.get(1)),
-													angle,
-													0,
-													360,
-													new Scalar(255, 0, 255, 255)
-											);
-
-											Utils.matToBitmap(srcMat0, outputBitmap0);
-
-											runOnUiThread(() -> {
-												imageView0.setImageBitmap(outputBitmap0);
-											});
-										}
-									} else if (topic.startsWith("pupil.1")) {
-										if (!srcMat1.empty()) {
-											Map<String, Object> ellipse = (Map<String, Object>) payload.get("ellipse");
-											List<Double> center = (List<Double>) ellipse.get("center");
-											List<Double> axes = (List<Double>) ellipse.get("axes");
-											Double angle = (Double) ellipse.get("angle");
-
-											Imgproc.ellipse(srcMat1,
-													new Point(center.get(0), center.get(1)),
-													new org.opencv.core.Size(axes.get(0), axes.get(1)),
-													angle,
-													0,
-													360,
-													new Scalar(255, 0, 255, 255)
-											);
-
-											Utils.matToBitmap(srcMat1, outputBitmap1);
-
-											runOnUiThread(() -> {
-												imageView1.setImageBitmap(outputBitmap1);
-											});
-										}
-									}
-								} catch (IOException e) {
-									Log.e(TAG, "Exception: " + e);
-								}
-								msg.destroy();
-							}
-						}
-						srcMat0.release();
-						srcMat1.release();
-					}
-				}).start();
-			}
-		}
-	};
-*/
 	@Override
 	protected void onStart() {
 		super.onStart();
