@@ -44,7 +44,8 @@ public class AndroidCamera : MonoBehaviour
     {
         textureL = new Texture2D(320, 240, TextureFormat.RGB24, false);
         textureR = new Texture2D(320, 240, TextureFormat.RGB24, false);
-        androidActivity = AndroidApplication.currentActivity;
+        androidActivity = new AndroidJavaClass("com.unity3d.player.UnityPlayer").GetStatic<AndroidJavaObject>("currentActivity");
+//        androidActivity = AndroidApplication.currentActivity;
     }
 
     Thread m_UpdatePositionThread;
@@ -77,6 +78,7 @@ public class AndroidCamera : MonoBehaviour
 
     public void UpdatePosition()
     {
+        AndroidJNI.AttachCurrentThread();
         try
         {
             String ip = "127.0.0.1";
@@ -121,12 +123,30 @@ public class AndroidCamera : MonoBehaviour
 
                                 sbyte[] signedData = new sbyte[image0.Data.Length];
                                 Buffer.BlockCopy(image0.Data, 0, signedData, 0, image0.Data.Length);
+                                
                                 sbyte[] processedData = androidActivity.Call<sbyte[]>("drawEllipse", image0.Width, image0.Height, signedData, center[0], center[1], axes[0], axes[1], angle);
-                                Debug.Log(processedData);
+                                Buffer.BlockCopy(processedData, 0, image0.Data, 0, processedData.Length);
                             }
                             
                         }
+                        else if (topic.StartsWith("pupil.1"))
+                        {
+                            if (image1 != null)
+                            {
+                                Dictionary<object, object> payload = MessagePackSerializer.Deserialize<Dictionary<object, object>>(message[1].ToByteArray());
+                                Dictionary<object, object> ellipse = (payload["ellipse"]) as Dictionary<object, object>;
+                                object[] center = ellipse["center"] as object[];
+                                object[] axes = ellipse["axes"] as object[];
+                                object angle = ellipse["angle"];
 
+                                sbyte[] signedData = new sbyte[image1.Data.Length];
+                                Buffer.BlockCopy(image1.Data, 0, signedData, 0, image1.Data.Length);
+
+                                sbyte[] processedData = androidActivity.Call<sbyte[]>("drawEllipse", image1.Width, image1.Height, signedData, center[0], center[1], axes[0], axes[1], angle);
+                                Buffer.BlockCopy(processedData, 0, image1.Data, 0, processedData.Length);
+                            }
+
+                        }
                         //msg.
                         Thread.Sleep(1);
                     }
@@ -153,7 +173,7 @@ public class AndroidCamera : MonoBehaviour
         {
             Debug.Log("Closing out of the cube thread.");
         }
-
+        AndroidJNI.DetachCurrentThread();
     }
 
     public void ClickRight()

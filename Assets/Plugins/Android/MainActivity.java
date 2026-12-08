@@ -56,6 +56,7 @@ import org.opencv.core.Scalar;
 import org.opencv.imgcodecs.Imgcodecs;
 import org.opencv.imgproc.Imgproc;
 import org.opencv.core.CvType;
+import org.opencv.core.Core;
 
 import com.unity3d.player.UnityPlayerGameActivity;
 
@@ -95,9 +96,13 @@ public final class MainActivity extends UnityPlayerGameActivity {
 		executor = Executors.newSingleThreadExecutor();
 	}
 
-	public byte[] drawEllipse(int imageWidth, int imageHeight, byte[] imageData, float centerX, float centerY, float axesX, float axesY, float angle) {
+	public byte[] drawEllipse(int imageWidth, int imageHeight, byte[] imageData, double centerX, double centerY, double axesX, double axesY, double angle) {
+
 		mat.put(0, 0, imageData);
-		Imgproc.ellipse(mat,
+		
+		Mat flipMat = new Mat();
+		Core.flip(mat, flipMat, 0);
+		Imgproc.ellipse(flipMat,
 				new Point(centerX, centerY),
 				new org.opencv.core.Size(axesX, axesY),
 				angle,
@@ -106,6 +111,7 @@ public final class MainActivity extends UnityPlayerGameActivity {
 				new Scalar(255, 0, 255, 255)
 		);
 
+		Core.flip(flipMat, mat, 0);
 		byte[] modifiedPixels = new byte[imageData.length];
         mat.get(0, 0, modifiedPixels);
 		return modifiedPixels;
