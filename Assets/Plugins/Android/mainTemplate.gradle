@@ -42,7 +42,7 @@ android {
 }
 
 def unityProjectRoot = rootProject.file("../../../../../../")
-def wheelsDir = new File(unityProjectRoot, "Assets/Plugins/AndroidPythonWheels").absolutePath
+//def wheelsDir = new File(unityProjectRoot, "Assets/Plugins/AndroidPythonWheels").absolutePath
 
 chaquopy {
     defaultConfig {
@@ -55,12 +55,13 @@ chaquopy {
             // Paths are relative to the project root directory
             install "packaging>=20.0,<22"
             install "pyzmq"
-            install new File(wheelsDir, "msgpack-1.2.4-py3-none-any.whl").absolutePath
-            install new File(wheelsDir, "opencv_python-4.14.0+f2f0bcb-cp313-cp313-android_24_arm64_v8a.whl").absolutePath
-            install new File(wheelsDir, "pupil_detectors-2.0.3.dev0+gcd297a0bc.d20261023-cp313-cp313-android_24_arm64_v8a.whl").absolutePath
-            install new File(wheelsDir, "pupil_labs_uvc-1.0.9.dev2+g86e4d9480.d20261204-cp313-cp313-android_24_arm64_v8a.whl").absolutePath
-            install new File(wheelsDir, "ndsi-1.4.6.dev6+g5fb48ff35.d20261028-cp313-cp313-android_24_arm64_v8a.whl").absolutePath
-            install new File(wheelsDir, "pye3d-0.3.3.dev4+geb50e384c.d20261204-cp313-cp313-android_24_arm64_v8a.whl").absolutePath
+            install "https://github.com/AdrianJClark/msgpack-python/archive/refs/tags/v1.2.4a.zip"
+            install "https://github.com/AdrianJClark/msgpack-python/archive/refs/tags/v1.2.4a.zip"
+            install "https://github.com/AdrianJClark/opencv-python-4.x-Android-Python3.13/releases/download/95/opencv_python-4.14.0+f2f0bcb-cp313-cp313-android_24_arm64_v8a.whl"
+            install "https://github.com/AdrianJClark/pupil-detectors-android_wheel/releases/download/Android_Wheel/pupil_detectors-2.0.3.dev0+gcd297a0bc.d20261023-cp313-cp313-android_24_arm64_v8a.whl"
+            install "https://github.com/AdrianJClark/pyuvc_android_build/releases/download/v1.1.0/pupil_labs_uvc-1.1.0-cp313-cp313-android_24_arm64_v8a.whl"
+            install "https://github.com/AdrianJClark/pyndsi-android_build/releases/download/v1.4.6/ndsi-1.4.6-cp313-cp313-android_24_arm64_v8a.whl"
+            install "https://github.com/AdrianJClark/pye3d-detector_android_build/releases/download/0.3.3/pye3d-0.3.3-cp313-cp313-android_24_arm64_v8a.whl"
             install "rich"
             install "PyOpenGL"
             install "typing_extensions"
